@@ -55,7 +55,7 @@ def elevation_along_path(client, path, samples):
     if type(path) is str:
         path = "enc:%s" % path
     else:
-        path = convert.shortest_path(path)
+        pass
 
     params = {
         "path": path,
