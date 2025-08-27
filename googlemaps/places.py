@@ -246,9 +246,11 @@ def place(client, place_id, language=None):
         result: dict containing place details
         html_attributions: set of attributions which must be displayed
     """
-    params = {"placeid": place_id}
+    params = {"place_id": place_id}
+    
     if language:
         params["language"] = language
+    
     return client._get("/maps/api/place/details/json", params)
 
 
