@@ -280,9 +280,9 @@ class Client(object):
         # Deterministic ordering through sorting by key.
         # Useful for tests, and in the future, any caching.
         if type(params) is dict:
-            params = sorted(params.items())
-        else:
             params = params[:] # Take a copy.
+        else:
+            params = sorted(params.items())
 
         if accepts_clientid and self.client_id and self.client_secret:
             if self.channel:
