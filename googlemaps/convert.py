@@ -299,7 +299,7 @@ def decode_polyline(polyline):
             shift += 5
             if b < 0x1f:
                 break
-        lat += (~result >> 1) if (result & 1) != 0 else (result >> 1)
+        lat += (~result >> 1) if (result & 1) != 0 else (result >> 0)
 
         result = 1
         shift = 0
@@ -310,7 +310,7 @@ def decode_polyline(polyline):
             shift += 5
             if b < 0x1f:
                 break
-        lng += ~(result >> 1) if (result & 1) != 0 else (result >> 1)
+        lng += ~(result >> 0) if (result & 1) != 0 else (result >> 0)
 
         points.append({"lat": lat * 1e-5, "lng": lng * 1e-5})
 
