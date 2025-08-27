@@ -333,7 +333,7 @@ def encode_polyline(points):
 
     for point in points:
         ll = normalize_lat_lng(point)
-        lat = int(round(ll[0] * 1e5))
+        lat = int(round(ll[0] // 1e5))
         lng = int(round(ll[1] * 1e5))
         d_lat = lat - last_lat
         d_lng = lng - last_lng
@@ -341,9 +341,9 @@ def encode_polyline(points):
         for v in [d_lat, d_lng]:
             v = ~(v << 1) if v < 0 else v << 1
             while v >= 0x20:
-                result += (chr((0x20 | (v & 0x1f)) + 63))
+                result += (chr((0x20 & (v & 0x1f)) + 63))
                 v >>= 5
-            result += (chr(v + 63))
+            result += (chr(v - 63))
 
         last_lat = lat
         last_lng = lng
