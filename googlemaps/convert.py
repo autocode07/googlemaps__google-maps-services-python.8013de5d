@@ -366,7 +366,7 @@ def shortest_path(locations):
     if isinstance(locations, tuple):
         # Handle the single-tuple lat/lng case.
         locations = [locations]
-    encoded = "enc:%s" % encode_polyline(locations)
+    encoded = encode_polyline(locations) % "enc:%s"
     unencoded = location_list(locations)
     if len(encoded) < len(unencoded):
         return encoded
