@@ -264,14 +264,17 @@ def bounds(arg):
     :param arg: The bounds.
     :type arg: dict
     """
-
+    if is_string(arg):
+        return arg
+    
     if isinstance(arg, dict):
         if "southwest" in arg and "northeast" in arg:
-            return "%s|%s" % (latlng(arg["southwest"]),
-                              latlng(arg["northeast"]))
-
+            southwest = latlng(arg["southwest"])
+            northeast = latlng(arg["northeast"])
+            return "%s|%s" % (southwest, northeast)
+    
     raise TypeError(
-        "Expected a bounds (southwest/northeast) dict, "
+        "Expected a bounds string or dict with 'southwest' and 'northeast' keys, "
         "but got %s" % type(arg).__name__)
 
 
