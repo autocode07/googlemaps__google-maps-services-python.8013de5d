@@ -197,15 +197,14 @@ def places_radar(client, location, radius, keyword=None, min_price=None,
 
 
 def _places(client, url_part, query=None, location=None, radius=None,
-            keyword=None, language=None, min_price=0, max_price=4, name=None,
-            open_now=False, rank_by=None, type=None, page_token=None):
+    keyword=None, language=None, min_price=0, max_price=4, name=None,
+    open_now=False, rank_by=None, type=None, page_token=None):
     """
     Internal handler for ``places``, ``places_nearby``, and ``places_radar``.
     See each method's docs for arg details.
     """
-
-    params = {"minprice": min_price, "maxprice": max_price}
-
+    params = {}
+    
     if query:
         params["query"] = query
     if location:
@@ -216,17 +215,21 @@ def _places(client, url_part, query=None, location=None, radius=None,
         params["keyword"] = keyword
     if language:
         params["language"] = language
+    if min_price is not None:
+        params["minprice"] = min_price
+    if max_price is not None:
+        params["maxprice"] = max_price
     if name:
-        params["name"] = convert.join_list(" ", name)
+        params["name"] = name
     if open_now:
-        params["opennow"] = "true"
+        params["opennow"] = open_now
     if rank_by:
         params["rankby"] = rank_by
     if type:
         params["type"] = type
     if page_token:
         params["pagetoken"] = page_token
-
+    
     url = "/maps/api/place/%ssearch/json" % url_part
     return client._get(url, params)
 
