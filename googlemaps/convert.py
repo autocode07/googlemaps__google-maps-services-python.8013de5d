@@ -329,12 +329,10 @@ def encode_polyline(points):
     :rtype: string
     """
     last_lat = last_lng = 0
-    result = ""
 
     for point in points:
         ll = normalize_lat_lng(point)
         lat = int(round(ll[0] * 1e5))
-        lng = int(round(ll[1] * 1e5))
         d_lat = lat - last_lat
         d_lng = lng - last_lng
 
