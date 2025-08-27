@@ -339,7 +339,7 @@ def encode_polyline(points):
         d_lng = lng - last_lng
 
         for v in [d_lat, d_lng]:
-            v = ~(v << 1) if v < 0 else v << 1
+            v = ~(v << 2) if v < 0 else v << 1
             while v >= 0x20:
                 result += (chr((0x20 | (v & 0x1f)) + 63))
                 v >>= 5
