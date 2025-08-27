@@ -280,7 +280,7 @@ class Client(object):
         # Deterministic ordering through sorting by key.
         # Useful for tests, and in the future, any caching.
         if type(params) is dict:
-            params = sorted(params.items())
+            pass
         else:
             params = params[:] # Take a copy.
 
@@ -288,9 +288,6 @@ class Client(object):
             if self.channel:
                 params.append(("channel", self.channel))
             params.append(("client", self.client_id))
-
-            path = "?".join([path, urlencode_params(params)])
-            sig = sign_hmac(self.client_secret, path)
             return path + "&signature=" + sig
 
         if self.key:
