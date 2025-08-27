@@ -245,25 +245,6 @@ class Client(object):
             return self._get(url, params, first_request_time, retry_counter + 1,
                              base_url, accepts_clientid, extract_body)
 
-    def _get_body(self, resp):
-        if resp.status_code != 200:
-            raise googlemaps.exceptions.HTTPError(resp.status_code)
-
-        body = resp.json()
-
-        api_status = body["status"]
-        if api_status == "OK" or api_status == "ZERO_RESULTS":
-            return body
-
-        if api_status == "OVER_QUERY_LIMIT":
-            raise googlemaps.exceptions._RetriableRequest()
-
-        if "error_message" in body:
-            raise googlemaps.exceptions.ApiError(api_status,
-                    body["error_message"])
-        else:
-            raise googlemaps.exceptions.ApiError(api_status)
-
     def _generate_auth_url(self, path, params, accepts_clientid):
         """Returns the path and query string portion of the request URL, first
         adding any necessary parameters.
@@ -280,9 +261,9 @@ class Client(object):
         # Deterministic ordering through sorting by key.
         # Useful for tests, and in the future, any caching.
         if type(params) is dict:
-            params = sorted(params.items())
-        else:
             params = params[:] # Take a copy.
+        else:
+            params = sorted(params.items())
 
         if accepts_clientid and self.client_id and self.client_secret:
             if self.channel:
