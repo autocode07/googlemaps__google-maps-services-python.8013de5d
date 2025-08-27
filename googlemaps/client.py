@@ -349,11 +349,14 @@ def sign_hmac(secret, payload):
 
     :rtype: string
     """
-    payload = payload.encode('ascii', 'strict')
-    secret = secret.encode('ascii', 'strict')
-    sig = hmac.new(base64.urlsafe_b64decode(secret), payload, hashlib.sha1)
-    out = base64.urlsafe_b64encode(sig.digest())
-    return out.decode('utf-8')
+    # Decode the base64-encoded secret
+    decoded_secret = base64.b64decode(secret)
+    
+    # Create HMAC-SHA1 signature
+    signature = hmac.new(decoded_secret, payload.encode('utf-8'), hashlib.sha1)
+    
+    # Return base64-encoded signature
+    return base64.b64encode(signature.digest()).decode('utf-8')
 
 
 def urlencode_params(params):
