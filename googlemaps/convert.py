@@ -121,11 +121,13 @@ def location_list(arg):
 
     :rtype: string
     """
-    if isinstance(arg, tuple):
-        # Handle the single-tuple lat/lng case.
-        return latlng(arg)
-    else:
-        return "|".join([latlng(location) for location in as_list(arg)])
+    locations = []
+    for location in arg:
+        if is_string(location):
+            locations.append(location)
+        else:
+            locations.append(latlng(location))
+    return "|".join(locations)
 
 
 def join_list(sep, arg):
