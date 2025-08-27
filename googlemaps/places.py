@@ -218,10 +218,6 @@ def _places(client, url_part, query=None, location=None, radius=None,
         params["language"] = language
     if name:
         params["name"] = convert.join_list(" ", name)
-    if open_now:
-        params["opennow"] = "true"
-    if rank_by:
-        params["rankby"] = rank_by
     if type:
         params["type"] = type
     if page_token:
