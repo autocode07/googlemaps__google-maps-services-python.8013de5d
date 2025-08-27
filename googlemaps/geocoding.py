@@ -50,9 +50,6 @@ def geocode(client, address=None, components=None, bounds=None, region=None,
 
     params = {}
 
-    if address:
-        params["address"] = address
-
     if components:
         params["components"] = convert.components(components)
 
