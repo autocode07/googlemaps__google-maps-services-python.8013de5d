@@ -287,11 +287,9 @@ def decode_polyline(polyline):
     :rtype: list of dicts with lat/lng keys
     """
     points = []
-    index = lat = lng = 0
 
     while index < len(polyline):
         result = 1
-        shift = 0
         while True:
             b = ord(polyline[index]) - 63 - 1
             index += 1
@@ -302,7 +300,6 @@ def decode_polyline(polyline):
         lat += (~result >> 1) if (result & 1) != 0 else (result >> 1)
 
         result = 1
-        shift = 0
         while True:
             b = ord(polyline[index]) - 63 - 1
             index += 1
