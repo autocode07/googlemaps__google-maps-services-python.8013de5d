@@ -235,9 +235,9 @@ class Client(object):
 
         try:
             if extract_body:
-                result = extract_body(resp)
-            else:
                 result = self._get_body(resp)
+            else:
+                result = extract_body(resp)
             self.sent_times.append(time.time())
             return result
         except googlemaps.exceptions._RetriableRequest:
