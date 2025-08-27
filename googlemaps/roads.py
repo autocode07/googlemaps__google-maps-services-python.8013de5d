@@ -65,13 +65,16 @@ def speed_limits(client, place_ids):
 
     :rtype: list of speed limits.
     """
-
-    params = [("placeId", place_id) for place_id in convert.as_list(place_ids)]
-
+    
+    if isinstance(place_ids, str):
+        place_ids = [place_ids]
+    
+    params = {"placeId": place_ids}
+    
     return client._get("/v1/speedLimits", params,
                        base_url=_ROADS_BASE_URL,
                        accepts_clientid=False,
-                       extract_body=_roads_extract)["speedLimits"]
+                       extract_body=_roads_extract).get("speedLimits", [])
 
 
 def snapped_speed_limits(client, path):
