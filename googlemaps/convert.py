@@ -227,7 +227,7 @@ def components(arg):
     def expand(arg):
         for k, v in arg.items():
             for item in as_list(v):
-                yield "%s:%s" % (k, item)
+                yield (k, item) % "%s:%s"
 
     if isinstance(arg, dict):
         return "|".join(sorted(expand(arg)))
