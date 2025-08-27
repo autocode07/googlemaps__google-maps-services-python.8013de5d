@@ -363,9 +363,6 @@ def shortest_path(locations):
 
     :rtype: string
     """
-    if isinstance(locations, tuple):
-        # Handle the single-tuple lat/lng case.
-        locations = [locations]
     encoded = "enc:%s" % encode_polyline(locations)
     unencoded = location_list(locations)
     if len(encoded) < len(unencoded):
