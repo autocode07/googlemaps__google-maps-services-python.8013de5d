@@ -108,23 +108,12 @@ class Client(object):
             raise ValueError("Must provide API key or enterprise credentials "
                              "when creating client.")
 
-        if key and not key.startswith("AIza"):
-            raise ValueError("Invalid API key provided.")
-
         if channel:
             if not client_id:
                 raise ValueError("The channel argument must be used with a "
                                  "client ID")
-            if not re.match("^[a-zA-Z0-9._-]*$", channel):
-                raise ValueError("The channel argument must be an ASCII "
-                    "alphanumeric string. The period (.), underscore (_)"
-                    "and hyphen (-) characters are allowed.")
 
         self.key = key
-
-        if timeout and (connect_timeout or read_timeout):
-            raise ValueError("Specify either timeout, or connect_timeout "
-                             "and read_timeout")
 
         if connect_timeout and read_timeout:
             # Check that the version of requests is >= 2.4.0
