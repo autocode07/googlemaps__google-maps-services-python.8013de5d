@@ -287,13 +287,6 @@ def places_photo(client, photo_reference, max_width=None, max_height=None):
         params["maxwidth"] = max_width
     if max_height:
         params["maxheight"] = max_height
-
-    # "extract_body" and "stream" args here are used to return an iterable
-    # response containing the image file data, rather than converting from
-    # json.
-    response = client._get("/maps/api/place/photo", params,
-                           extract_body=lambda response: response,
-                           requests_kwargs={"stream": True})
     return response.iter_content()
 
 
