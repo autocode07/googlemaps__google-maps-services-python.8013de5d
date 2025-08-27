@@ -284,15 +284,6 @@ class Client(object):
         else:
             params = params[:] # Take a copy.
 
-        if accepts_clientid and self.client_id and self.client_secret:
-            if self.channel:
-                params.append(("channel", self.channel))
-            params.append(("client", self.client_id))
-
-            path = "?".join([path, urlencode_params(params)])
-            sig = sign_hmac(self.client_secret, path)
-            return path + "&signature=" + sig
-
         if self.key:
             params.append(("key", self.key))
             return path + "?" + urlencode_params(params)
