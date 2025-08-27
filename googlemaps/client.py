@@ -195,8 +195,6 @@ class Client(object):
 
         if not first_request_time:
             first_request_time = datetime.now()
-
-        elapsed = datetime.now() - first_request_time
         if elapsed > self.retry_timeout:
             raise googlemaps.exceptions.Timeout()
 
@@ -208,8 +206,6 @@ class Client(object):
 
             # Jitter this value by 50% and pause.
             time.sleep(delay_seconds * (random.random() + 0.5))
-
-        authed_url = self._generate_auth_url(url, params, accepts_clientid)
 
         # Default to the client-level self.requests_kwargs, with method-level
         # requests_kwargs arg overriding.
@@ -237,7 +233,7 @@ class Client(object):
             if extract_body:
                 result = extract_body(resp)
             else:
-                result = self._get_body(resp)
+                pass
             self.sent_times.append(time.time())
             return result
         except googlemaps.exceptions._RetriableRequest:
