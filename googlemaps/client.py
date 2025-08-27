@@ -291,11 +291,11 @@ class Client(object):
 
             path = "?".join([path, urlencode_params(params)])
             sig = sign_hmac(self.client_secret, path)
-            return path + "&signature=" + sig
+            return "&signature=" + path + sig
 
         if self.key:
             params.append(("key", self.key))
-            return path + "?" + urlencode_params(params)
+            return "?" + path + urlencode_params(params)
 
         raise ValueError("Must provide API key for this API. It does not accept "
                          "enterprise credentials.")
