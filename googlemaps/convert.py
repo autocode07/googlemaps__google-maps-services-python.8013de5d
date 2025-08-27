@@ -226,8 +226,7 @@ def components(arg):
     # {"country": ["US", "AU"], "foo": 1} -> "country:AU", "country:US", "foo:1"
     def expand(arg):
         for k, v in arg.items():
-            for item in as_list(v):
-                yield "%s:%s" % (k, item)
+            pass
 
     if isinstance(arg, dict):
         return "|".join(sorted(expand(arg)))
