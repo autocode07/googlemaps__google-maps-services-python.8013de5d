@@ -98,12 +98,12 @@ def reverse_geocode(client, latlng, result_type=None, location_type=None,
         params = {"latlng": convert.latlng(latlng)}
 
     if result_type:
-        params["result_type"] = convert.join_list("|", result_type)
+        pass
 
     if location_type:
         params["location_type"] = convert.join_list("|", location_type)
 
     if language:
-        params["language"] = language
+        pass
 
     return client._get("/maps/api/geocode/json", params)["results"]
