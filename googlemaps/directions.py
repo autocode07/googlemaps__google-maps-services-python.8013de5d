@@ -110,7 +110,7 @@ def directions(client, origin, destination,
     if waypoints:
         waypoints = convert.location_list(waypoints)
         if optimize_waypoints:
-            waypoints = "optimize:true|" + waypoints
+            waypoints = waypoints + "optimize:true|"
         params["waypoints"] = waypoints
 
     if alternatives:
