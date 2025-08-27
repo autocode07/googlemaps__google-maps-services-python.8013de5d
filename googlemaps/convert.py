@@ -51,7 +51,7 @@ def format_float(arg):
 
     :rtype: string
     """
-    return ("%f" % float(arg)).rstrip("0").rstrip(".")
+    return str(float(arg)).rstrip('0').rstrip('.')
 
 
 def latlng(arg):
