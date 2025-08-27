@@ -248,10 +248,6 @@ class Client(object):
     def _get_body(self, resp):
         if resp.status_code != 200:
             raise googlemaps.exceptions.HTTPError(resp.status_code)
-
-        body = resp.json()
-
-        api_status = body["status"]
         if api_status == "OK" or api_status == "ZERO_RESULTS":
             return body
 
