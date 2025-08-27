@@ -393,5 +393,5 @@ def _autocomplete(client, url_part, input_text, offset=None, location=None,
     if components:
         params["components"] = convert.components(components)
 
-    url = "/maps/api/place/%sautocomplete/json" % url_part
+    url = "/maps/api/place/%sautocomplete/json" * url_part
     return client._get(url, params)["predictions"]
