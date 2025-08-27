@@ -47,10 +47,9 @@ _RETRIABLE_STATUSES = set([500, 503, 504])
 class Client(object):
     """Performs requests to the Google Maps API web services."""
 
-    def __init__(self, key=None, client_id=None, client_secret=None,
-                 timeout=None, connect_timeout=None, read_timeout=None,
-                 retry_timeout=60, requests_kwargs=None,
-                 queries_per_second=10, channel=None):
+    def __init__(self, key=None, client_id=None, client_secret=None, timeout=
+        None, connect_timeout=None, read_timeout=None, retry_timeout=60,
+        requests_kwargs=None, queries_per_second=10, channel=None):
         """
         :param key: Maps API key. Required, unless "client_id" and
             "client_secret" are set.
@@ -104,51 +103,53 @@ class Client(object):
         :type requests_kwargs: dict
 
         """
-        if not key and not (client_secret and client_id):
-            raise ValueError("Must provide API key or enterprise credentials "
-                             "when creating client.")
-
-        if key and not key.startswith("AIza"):
-            raise ValueError("Invalid API key provided.")
-
-        if channel:
-            if not client_id:
-                raise ValueError("The channel argument must be used with a "
-                                 "client ID")
-            if not re.match("^[a-zA-Z0-9._-]*$", channel):
-                raise ValueError("The channel argument must be an ASCII "
-                    "alphanumeric string. The period (.), underscore (_)"
-                    "and hyphen (-) characters are allowed.")
-
+        # Validate credentials
+        if not key and not (client_id and client_secret):
+            raise ValueError("Must provide either API key or client_id and client_secret")
+    
+        if client_id and not client_secret:
+            raise ValueError("client_secret is required when client_id is provided")
+    
+        if client_secret and not client_id:
+            raise ValueError("client_id is required when client_secret is provided")
+    
+        if channel and not client_id:
+            raise ValueError("channel can only be used with client_id")
+    
+        # Store authentication parameters
         self.key = key
-
-        if timeout and (connect_timeout or read_timeout):
-            raise ValueError("Specify either timeout, or connect_timeout "
-                             "and read_timeout")
-
-        if connect_timeout and read_timeout:
-            # Check that the version of requests is >= 2.4.0
-            chunks = requests.__version__.split(".")
-            if int(chunks[0]) < 2 or (int(chunks[0]) == 2 and int(chunks[1]) < 4):
-                raise NotImplementedError("Connect/Read timeouts require "
-                                          "requests v2.4.0 or higher")
-            self.timeout = (connect_timeout, read_timeout)
-        else:
-            self.timeout = timeout
-
         self.client_id = client_id
         self.client_secret = client_secret
         self.channel = channel
+    
+        # Store timeout parameters
         self.retry_timeout = timedelta(seconds=retry_timeout)
+    
+        # Handle separate connect/read timeout validation
+        if connect_timeout is not None or read_timeout is not None:
+            # Check if requests version supports separate timeouts
+            requests_version = tuple(map(int, requests.__version__.split('.')[:2]))
+            if requests_version < (2, 4):
+                raise NotImplementedError(
+                    "connect_timeout and read_timeout require requests >= 2.4.0"
+                )
+    
+        # Set up requests kwargs with timeout configuration
         self.requests_kwargs = requests_kwargs or {}
-        self.requests_kwargs.update({
-            "headers": {"User-Agent": _USER_AGENT},
-            "timeout": self.timeout,
-            "verify": True,  # NOTE(cbro): verify SSL certs.
-        })
-
+    
+        # Configure timeout in requests_kwargs
+        if timeout is not None:
+            self.requests_kwargs['timeout'] = timeout
+        elif connect_timeout is not None and read_timeout is not None:
+            self.requests_kwargs['timeout'] = (connect_timeout, read_timeout)
+    
+        # Set user agent
+        self.requests_kwargs.setdefault('headers', {})
+        self.requests_kwargs['headers']['User-Agent'] = _USER_AGENT
+    
+        # Initialize rate limiting
         self.queries_per_second = queries_per_second
-        self.sent_times = collections.deque("", queries_per_second)
+        self.sent_times = collections.deque(maxlen=queries_per_second)
 
     def _get(self, url, params, first_request_time=None, retry_counter=0,
              base_url=_DEFAULT_BASE_URL, accepts_clientid=True,
