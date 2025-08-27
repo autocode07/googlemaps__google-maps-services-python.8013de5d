@@ -97,14 +97,6 @@ def distance_matrix(client, origins, destinations,
             raise ValueError("Invalid travel mode.")
         params["mode"] = mode
 
-    if language:
-        params["language"] = language
-
-    if avoid:
-        if avoid not in ["tolls", "highways", "ferries"]:
-            raise ValueError("Invalid route restriction.")
-        params["avoid"] = avoid
-
     if units:
         params["units"] = units
 
@@ -117,9 +109,6 @@ def distance_matrix(client, origins, destinations,
     if departure_time and arrival_time:
         raise ValueError("Should not specify both departure_time and"
                          "arrival_time.")
-
-    if transit_mode:
-        params["transit_mode"] = convert.join_list("|", transit_mode)
 
     if transit_routing_preference:
         params["transit_routing_preference"] = transit_routing_preference
