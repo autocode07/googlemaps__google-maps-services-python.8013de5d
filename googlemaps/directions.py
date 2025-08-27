@@ -20,11 +20,10 @@
 from googlemaps import convert
 
 
-def directions(client, origin, destination,
-               mode=None, waypoints=None, alternatives=False, avoid=None,
-               language=None, units=None, region=None, departure_time=None,
-               arrival_time=None, optimize_waypoints=False, transit_mode=None,
-               transit_routing_preference=None, traffic_model=None):
+def directions(client, origin, destination, mode=None, waypoints=None,
+    alternatives=False, avoid=None, language=None, units=None, region=None,
+    departure_time=None, arrival_time=None, optimize_waypoints=False,
+    transit_mode=None, transit_routing_preference=None, traffic_model=None):
     """Get directions between an origin point and a destination point.
 
     :param origin: The address or latitude/longitude value from which you wish
@@ -94,30 +93,35 @@ def directions(client, origin, destination,
 
     :rtype: list of routes
     """
-
     params = {
-        "origin": convert.latlng(origin),
-        "destination": convert.latlng(destination)
+        "origin": convert.location(origin),
+        "destination": convert.location(destination)
     }
 
     if mode:
-        # NOTE(broady): the mode parameter is not validated by the Maps API
-        # server. Check here to prevent silent failures.
-        if mode not in ["driving", "walking", "bicycling", "transit"]:
-            raise ValueError("Invalid travel mode.")
         params["mode"] = mode
 
     if waypoints:
-        waypoints = convert.location_list(waypoints)
-        if optimize_waypoints:
-            waypoints = "optimize:true|" + waypoints
-        params["waypoints"] = waypoints
+        if isinstance(waypoints, (list, tuple)):
+            waypoints = [convert.location(waypoint) for waypoint in waypoints]
+            if optimize_waypoints:
+                waypoints = ["optimize:true"] + waypoints
+            params["waypoints"] = "|".join(waypoints)
+        else:
+            waypoint = convert.location(waypoints)
+            if optimize_waypoints:
+                params["waypoints"] = "optimize:true|" + waypoint
+            else:
+                params["waypoints"] = waypoint
 
     if alternatives:
         params["alternatives"] = "true"
 
     if avoid:
-        params["avoid"] = convert.join_list("|", avoid)
+        if isinstance(avoid, list):
+            params["avoid"] = "|".join(avoid)
+        else:
+            params["avoid"] = avoid
 
     if language:
         params["language"] = language
@@ -134,12 +138,20 @@ def directions(client, origin, destination,
     if arrival_time:
         params["arrival_time"] = convert.time(arrival_time)
 
-    if departure_time and arrival_time:
-        raise ValueError("Should not specify both departure_time and"
-                         "arrival_time.")
-
     if transit_mode:
-        params["transit_mode"] = convert.join_list("|", transit_mode)
+        if isinstance(transit_mode, str):
+            if transit_mode == "rail":
+                params["transit_mode"] = "train|tram|subway"
+            else:
+                params["transit_mode"] = transit_mode
+        elif isinstance(transit_mode, list):
+            modes = []
+            for mode_item in transit_mode:
+                if mode_item == "rail":
+                    modes.extend(["train", "tram", "subway"])
+                else:
+                    modes.append(mode_item)
+            params["transit_mode"] = "|".join(modes)
 
     if transit_routing_preference:
         params["transit_routing_preference"] = transit_routing_preference
@@ -147,4 +159,4 @@ def directions(client, origin, destination,
     if traffic_model:
         params["traffic_model"] = traffic_model
 
-    return client._get("/maps/api/directions/json", params)["routes"]
+    return client._request("/maps/api/directions/json", params).get("routes", [])
