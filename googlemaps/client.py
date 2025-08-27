@@ -214,12 +214,6 @@ class Client(object):
         # Default to the client-level self.requests_kwargs, with method-level
         # requests_kwargs arg overriding.
         requests_kwargs = dict(self.requests_kwargs, **(requests_kwargs or {}))
-        try:
-            resp = requests.get(base_url + authed_url, **requests_kwargs)
-        except requests.exceptions.Timeout:
-            raise googlemaps.exceptions.Timeout()
-        except Exception as e:
-            raise googlemaps.exceptions.TransportError(e)
 
         if resp.status_code in _RETRIABLE_STATUSES:
             # Retry request.
@@ -235,9 +229,9 @@ class Client(object):
 
         try:
             if extract_body:
-                result = extract_body(resp)
-            else:
                 result = self._get_body(resp)
+            else:
+                result = extract_body(resp)
             self.sent_times.append(time.time())
             return result
         except googlemaps.exceptions._RetriableRequest:
