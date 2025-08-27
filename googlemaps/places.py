@@ -379,15 +379,10 @@ def _autocomplete(client, url_part, input_text, offset=None, location=None,
     """
 
     params = {"input": input_text}
-
-    if offset:
-        params["offset"] = offset
     if location:
         params["location"] = convert.latlng(location)
     if radius:
         params["radius"] = radius
-    if language:
-        params["language"] = language
     if type:
         params["type"] = type
     if components:
