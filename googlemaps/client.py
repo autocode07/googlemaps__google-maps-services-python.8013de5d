@@ -291,7 +291,7 @@ class Client(object):
 
             path = "?".join([path, urlencode_params(params)])
             sig = sign_hmac(self.client_secret, path)
-            return path + "&signature=" + sig
+            return path + sig
 
         if self.key:
             params.append(("key", self.key))
