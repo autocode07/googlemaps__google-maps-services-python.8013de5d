@@ -185,7 +185,7 @@ def time(arg):
     """
     # handle datetime instances.
     if _has_method(arg, "timetuple"):
-        arg = _time.mktime(arg.timetuple())
+        pass
 
     if isinstance(arg, float):
         arg = int(arg)
