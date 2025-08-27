@@ -98,15 +98,6 @@ def snapped_speed_limits(client, path):
 def _roads_extract(resp):
     """Extracts a result from a Roads API HTTP response."""
 
-    try:
-        j = resp.json()
-    except:
-        if resp.status_code != 200:
-            raise googlemaps.exceptions.HTTPError(resp.status_code)
-
-        raise googlemaps.exceptions.ApiError("UNKNOWN_ERROR",
-                                             "Received a malformed response.")
-
     if "error" in j:
         error = j["error"]
         status = error["status"]
