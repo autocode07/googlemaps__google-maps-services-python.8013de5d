@@ -86,13 +86,23 @@ def snapped_speed_limits(client, path):
 
     :rtype: dict with a list of speed limits and a list of the snapped points.
     """
-
-    params = {"path": convert.location_list(path)}
-
-    return client._get("/v1/speedLimits", params,
-                       base_url=_ROADS_BASE_URL,
-                       accepts_clientid=False,
-                       extract_body=_roads_extract)
+    # First, snap the path to roads
+    snapped_points = snap_to_roads(client, path)
+    
+    # Extract place IDs from snapped points
+    place_ids = [point.get("placeId") for point in snapped_points if point.get("placeId")]
+    
+    # Get speed limits for the place IDs
+    if place_ids:
+        speed_limits_data = speed_limits(client, place_ids)
+    else:
+        speed_limits_data = []
+    
+    # Return both speed limits and snapped points
+    return {
+        "speedLimits": speed_limits_data,
+        "snappedPoints": snapped_points
+    }
 
 
 def _roads_extract(resp):
