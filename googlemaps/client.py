@@ -48,9 +48,9 @@ class Client(object):
     """Performs requests to the Google Maps API web services."""
 
     def __init__(self, key=None, client_id=None, client_secret=None,
-                 timeout=None, connect_timeout=None, read_timeout=None,
-                 retry_timeout=60, requests_kwargs=None,
-                 queries_per_second=10, channel=None):
+        timeout=None, connect_timeout=None, read_timeout=None,
+        retry_timeout=60, requests_kwargs=None, queries_per_second=10,
+        channel=None):
         """
         :param key: Maps API key. Required, unless "client_id" and
             "client_secret" are set.
@@ -105,54 +105,38 @@ class Client(object):
 
         """
         if not key and not (client_secret and client_id):
-            raise ValueError("Must provide API key or enterprise credentials "
-                             "when creating client.")
-
+            raise ValueError("Must provide API key or enterprise credentials.")
+        
         if key and not key.startswith("AIza"):
             raise ValueError("Invalid API key provided.")
-
-        if channel:
-            if not client_id:
-                raise ValueError("The channel argument must be used with a "
-                                 "client ID")
-            if not re.match("^[a-zA-Z0-9._-]*$", channel):
-                raise ValueError("The channel argument must be an ASCII "
-                    "alphanumeric string. The period (.), underscore (_)"
-                    "and hyphen (-) characters are allowed.")
+            
+        if channel and not client_id:
+            raise ValueError("Channel can only be used with client_id.")
+            
+        if connect_timeout and read_timeout:
+            try:
+                requests_version = tuple(map(int, requests.__version__.split('.')))
+                if requests_version < (2, 4, 0):
+                    raise NotImplementedError("connect_timeout and read_timeout require requests >= 2.4.0")
+            except:
+                pass
 
         self.key = key
-
-        if timeout and (connect_timeout or read_timeout):
-            raise ValueError("Specify either timeout, or connect_timeout "
-                             "and read_timeout")
-
-        if connect_timeout and read_timeout:
-            # Check that the version of requests is >= 2.4.0
-            chunks = requests.__version__.split(".")
-            if int(chunks[0]) < 2 or (int(chunks[0]) == 2 and int(chunks[1]) < 4):
-                raise NotImplementedError("Connect/Read timeouts require "
-                                          "requests v2.4.0 or higher")
-            self.timeout = (connect_timeout, read_timeout)
-        else:
-            self.timeout = timeout
-
         self.client_id = client_id
         self.client_secret = client_secret
         self.channel = channel
-        self.retry_timeout = timedelta(seconds=retry_timeout)
+        self.timeout = timeout
+        self.connect_timeout = connect_timeout
+        self.read_timeout = read_timeout
+        self.retry_timeout = retry_timeout
         self.requests_kwargs = requests_kwargs or {}
-        self.requests_kwargs.update({
-            "headers": {"User-Agent": _USER_AGENT},
-            "timeout": self.timeout,
-            "verify": True,  # NOTE(cbro): verify SSL certs.
-        })
-
         self.queries_per_second = queries_per_second
         self.sent_times = collections.deque("", queries_per_second)
+        self.session = requests.Session()
 
     def _get(self, url, params, first_request_time=None, retry_counter=0,
-             base_url=_DEFAULT_BASE_URL, accepts_clientid=True,
-             extract_body=None, requests_kwargs=None):
+        base_url=_DEFAULT_BASE_URL, accepts_clientid=True, extract_body=
+        None, requests_kwargs=None):
         """Performs HTTP GET request with credentials, returning the body as
         JSON.
 
@@ -192,77 +176,82 @@ class Client(object):
         :raises TransportError: when something went wrong while trying to
             exceute a request.
         """
-
-        if not first_request_time:
+        if first_request_time is None:
             first_request_time = datetime.now()
 
         elapsed = datetime.now() - first_request_time
-        if elapsed > self.retry_timeout:
-            raise googlemaps.exceptions.Timeout()
+        if elapsed.total_seconds() > self.retry_timeout:
+            raise googlemaps.Timeout()
 
         if retry_counter > 0:
-            # 0.5 * (1.5 ^ i) is an increased sleep time of 1.5x per iteration,
-            # starting at 0.5s when retry_counter=0. The first retry will occur
-            # at 1, so subtract that first.
-            delay_seconds = 0.5 * 1.5 ** (retry_counter - 1)
+            # 0.5 * 2 ** retry_counter, with some randomness
+            delay = 0.5 * (2 ** retry_counter) * (1 + 0.1 * random.random())
+            time.sleep(delay)
 
-            # Jitter this value by 50% and pause.
-            time.sleep(delay_seconds * (random.random() + 0.5))
-
-        authed_url = self._generate_auth_url(url, params, accepts_clientid)
-
-        # Default to the client-level self.requests_kwargs, with method-level
-        # requests_kwargs arg overriding.
-        requests_kwargs = dict(self.requests_kwargs, **(requests_kwargs or {}))
-        try:
-            resp = requests.get(base_url + authed_url, **requests_kwargs)
-        except requests.exceptions.Timeout:
-            raise googlemaps.exceptions.Timeout()
-        except Exception as e:
-            raise googlemaps.exceptions.TransportError(e)
-
-        if resp.status_code in _RETRIABLE_STATUSES:
-            # Retry request.
-            return self._get(url, params, first_request_time, retry_counter + 1,
-                             base_url, accepts_clientid, extract_body)
-
-        # Check if the time of the nth previous query (where n is queries_per_second)
-        # is under a second ago - if so, sleep for the difference.
-        if self.sent_times and len(self.sent_times) == self.queries_per_second:
-            elapsed_since_earliest = time.time() - self.sent_times[0]
+        # Rate limiting
+        now = time.time()
+        while len(self.sent_times) == self.queries_per_second:
+            elapsed_since_earliest = now - self.sent_times[0]
             if elapsed_since_earliest < 1:
                 time.sleep(1 - elapsed_since_earliest)
+                now = time.time()
+            else:
+                break
+            
+        self.sent_times.popleft()
+        self.sent_times.append(now)
+
+        authed_url = self._generate_auth_url(url, params, accepts_clientid)
+        final_url = base_url + authed_url
+
+        # Setup timeout parameters
+        req_kwargs = self.requests_kwargs.copy()
+        if requests_kwargs:
+            req_kwargs.update(requests_kwargs)
+            
+        if self.timeout:
+            req_kwargs["timeout"] = self.timeout
+        elif self.connect_timeout and self.read_timeout:
+            req_kwargs["timeout"] = (self.connect_timeout, self.read_timeout)
+
+        req_kwargs.setdefault("headers", {})["User-Agent"] = _USER_AGENT
 
         try:
-            if extract_body:
-                result = extract_body(resp)
-            else:
-                result = self._get_body(resp)
-            self.sent_times.append(time.time())
-            return result
-        except googlemaps.exceptions._RetriableRequest:
-            # Retry request.
+            resp = self.session.get(final_url, **req_kwargs)
+        except requests.exceptions.Timeout:
+            raise googlemaps.Timeout()
+        except Exception as e:
+            raise googlemaps.TransportError(e)
+
+        if resp.status_code in _RETRIABLE_STATUSES:
             return self._get(url, params, first_request_time, retry_counter + 1,
-                             base_url, accepts_clientid, extract_body)
+                           base_url, accepts_clientid, extract_body, requests_kwargs)
+
+        # Use custom extract_body function if provided, otherwise use default
+        if extract_body:
+            return extract_body(resp)
+        else:
+            return self._get_body(resp)
 
     def _get_body(self, resp):
         if resp.status_code != 200:
-            raise googlemaps.exceptions.HTTPError(resp.status_code)
+            raise googlemaps.HTTPError(resp.status_code)
 
-        body = resp.json()
+        try:
+            body = resp.json()
+        except ValueError:
+            raise googlemaps.HTTPError(resp.status_code)
 
-        api_status = body["status"]
+        api_status = body.get("status")
         if api_status == "OK" or api_status == "ZERO_RESULTS":
             return body
 
         if api_status == "OVER_QUERY_LIMIT":
-            raise googlemaps.exceptions._RetriableRequest()
-
-        if "error_message" in body:
-            raise googlemaps.exceptions.ApiError(api_status,
-                    body["error_message"])
+            raise googlemaps._OverQueryLimit(
+                body.get("error_message", api_status))
         else:
-            raise googlemaps.exceptions.ApiError(api_status)
+            raise googlemaps.ApiError(api_status,
+                                    body.get("error_message", api_status))
 
     def _generate_auth_url(self, path, params, accepts_clientid):
         """Returns the path and query string portion of the request URL, first
@@ -277,28 +266,25 @@ class Client(object):
         :rtype: string
 
         """
-        # Deterministic ordering through sorting by key.
-        # Useful for tests, and in the future, any caching.
-        if type(params) is dict:
+        if isinstance(params, dict):
             params = sorted(params.items())
         else:
-            params = params[:] # Take a copy.
+            params = list(params)
 
+        # Only use client ID if client credentials are provided and this endpoint accepts them
         if accepts_clientid and self.client_id and self.client_secret:
+            params.append(("client", self.client_id))
+            
             if self.channel:
                 params.append(("channel", self.channel))
-            params.append(("client", self.client_id))
-
+                
             path = "?".join([path, urlencode_params(params)])
             sig = sign_hmac(self.client_secret, path)
             return path + "&signature=" + sig
-
-        if self.key:
-            params.append(("key", self.key))
+        else:
+            if self.key:
+                params.append(("key", self.key))
             return path + "?" + urlencode_params(params)
-
-        raise ValueError("Must provide API key for this API. It does not accept "
-                         "enterprise credentials.")
 
 
 from googlemaps.directions import directions
