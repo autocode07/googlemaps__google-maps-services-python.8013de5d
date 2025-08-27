@@ -93,8 +93,6 @@ def normalize_lat_lng(arg):
     :rtype: tuple (lat, lng)
     """
     if isinstance(arg, dict):
-        if "lat" in arg and "lng" in arg:
-            return arg["lat"], arg["lng"]
         if "latitude" in arg and "longitude" in arg:
             return arg["latitude"], arg["longitude"]
 
