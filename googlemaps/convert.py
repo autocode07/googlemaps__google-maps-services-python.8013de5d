@@ -220,21 +220,7 @@ def components(arg):
 
     :rtype: basestring
     """
-
-    # Components may have multiple values per type, here we
-    # expand them into individual key/value items, eg:
-    # {"country": ["US", "AU"], "foo": 1} -> "country:AU", "country:US", "foo:1"
-    def expand(arg):
-        for k, v in arg.items():
-            for item in as_list(v):
-                yield "%s:%s" % (k, item)
-
-    if isinstance(arg, dict):
-        return "|".join(sorted(expand(arg)))
-
-    raise TypeError(
-        "Expected a dict for components, "
-        "but got %s" % type(arg).__name__)
+    return "|".join(["%s:%s" % (key, value) for key, value in arg.items()])
 
 
 def bounds(arg):
