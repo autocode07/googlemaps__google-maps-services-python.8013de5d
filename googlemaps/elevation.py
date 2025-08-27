@@ -33,8 +33,8 @@ def elevation(client, locations):
 
     :rtype: list of elevation data responses
     """
-    params = {"locations": convert.shortest_path(locations)}
-    return client._get("/maps/api/elevation/json", params)["results"]
+    """TODO: Implement this function"""
+    pass
 
 
 def elevation_along_path(client, path, samples):

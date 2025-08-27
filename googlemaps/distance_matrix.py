@@ -21,10 +21,9 @@ from googlemaps import convert
 from googlemaps.convert import as_list
 
 
-def distance_matrix(client, origins, destinations,
-                    mode=None, language=None, avoid=None, units=None,
-                    departure_time=None, arrival_time=None, transit_mode=None,
-                    transit_routing_preference=None, traffic_model=None):
+def distance_matrix(client, origins, destinations, mode=None, language=None,
+    avoid=None, units=None, departure_time=None, arrival_time=None,
+    transit_mode=None, transit_routing_preference=None, traffic_model=None):
     """ Gets travel distance and time for a matrix of origins and destinations.
 
     :param origins: One or more locations and/or latitude/longitude values,
@@ -84,25 +83,18 @@ def distance_matrix(client, origins, destinations,
     :rtype: matrix of distances. Results are returned in rows, each row
         containing one origin paired with each destination.
     """
-
     params = {
-        "origins": convert.location_list(origins),
-        "destinations": convert.location_list(destinations)
+        "origins": convert.location_list(as_list(origins)),
+        "destinations": convert.location_list(as_list(destinations))
     }
 
     if mode:
-        # NOTE(broady): the mode parameter is not validated by the Maps API
-        # server. Check here to prevent silent failures.
-        if mode not in ["driving", "walking", "bicycling", "transit"]:
-            raise ValueError("Invalid travel mode.")
         params["mode"] = mode
 
     if language:
         params["language"] = language
 
     if avoid:
-        if avoid not in ["tolls", "highways", "ferries"]:
-            raise ValueError("Invalid route restriction.")
         params["avoid"] = avoid
 
     if units:
@@ -114,12 +106,8 @@ def distance_matrix(client, origins, destinations,
     if arrival_time:
         params["arrival_time"] = convert.time(arrival_time)
 
-    if departure_time and arrival_time:
-        raise ValueError("Should not specify both departure_time and"
-                         "arrival_time.")
-
     if transit_mode:
-        params["transit_mode"] = convert.join_list("|", transit_mode)
+        params["transit_mode"] = convert.join_list("|", as_list(transit_mode))
 
     if transit_routing_preference:
         params["transit_routing_preference"] = transit_routing_preference
@@ -127,4 +115,4 @@ def distance_matrix(client, origins, destinations,
     if traffic_model:
         params["traffic_model"] = traffic_model
 
-    return client._get("/maps/api/distancematrix/json", params)
+    return client._request("/maps/api/distancematrix/json", params)
