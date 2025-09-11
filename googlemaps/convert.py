@@ -264,6 +264,8 @@ def bounds(arg):
     :param arg: The bounds.
     :type arg: dict
     """
+    if is_string(arg):
+        return arg
 
     if isinstance(arg, dict):
         if "southwest" in arg and "northeast" in arg:
