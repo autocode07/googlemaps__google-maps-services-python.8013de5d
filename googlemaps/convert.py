@@ -51,7 +51,16 @@ def format_float(arg):
 
     :rtype: string
     """
-    return ("%f" % float(arg)).rstrip("0").rstrip(".")
+    # Convert to string
+    result = str(arg)
+    
+    # If there's a decimal point, remove trailing zeros
+    if '.' in result:
+        result = result.rstrip('0')
+        # If we stripped all digits after decimal, remove the decimal point too
+        result = result.rstrip('.')
+    
+    return result
 
 
 def latlng(arg):
@@ -75,9 +84,9 @@ def latlng(arg):
     """
     if is_string(arg):
         return arg
-
-    normalized = normalize_lat_lng(arg)
-    return "%s,%s" % (format_float(normalized[0]), format_float(normalized[1]))
+    
+    lat, lng = normalize_lat_lng(arg)
+    return "%s,%s" % (format_float(lat), format_float(lng))
 
 
 def normalize_lat_lng(arg):
