@@ -264,6 +264,8 @@ def bounds(arg):
     :param arg: The bounds.
     :type arg: dict
     """
+    if is_string(arg):
+        return arg
 
     if isinstance(arg, dict):
         if "southwest" in arg and "northeast" in arg:
@@ -328,27 +330,55 @@ def encode_polyline(points):
 
     :rtype: string
     """
-    last_lat = last_lng = 0
-    result = ""
-
+    if not points:
+        return ""
+    
+    encoded = []
+    prev_lat = prev_lng = 0
+    
     for point in points:
-        ll = normalize_lat_lng(point)
-        lat = int(round(ll[0] * 1e5))
-        lng = int(round(ll[1] * 1e5))
-        d_lat = lat - last_lat
-        d_lng = lng - last_lng
+        # Normalize the point to get lat, lng tuple
+        lat, lng = normalize_lat_lng(point)
+        
+        # Convert to integers (multiply by 1e5 and round)
+        lat_int = int(round(lat * 1e5))
+        lng_int = int(round(lng * 1e5))
+        
+        # Calculate deltas
+        delta_lat = lat_int - prev_lat
+        delta_lng = lng_int - prev_lng
+        
+        # Encode each delta
+        encoded.extend(_encode_value(delta_lat))
+        encoded.extend(_encode_value(delta_lng))
+        
+        # Update previous values
+        prev_lat = lat_int
+        prev_lng = lng_int
+    
+    return ''.join(encoded)
 
-        for v in [d_lat, d_lng]:
-            v = ~(v << 1) if v < 0 else v << 1
-            while v >= 0x20:
-                result += (chr((0x20 | (v & 0x1f)) + 63))
-                v >>= 5
-            result += (chr(v + 63))
 
-        last_lat = lat
-        last_lng = lng
-
-    return result
+def _encode_value(value):
+    """Encode a single coordinate delta value according to the polyline algorithm."""
+    # Step 1: Left-shift by 1
+    value = value << 1
+    
+    # Step 2: If original was negative, invert all bits
+    if value < 0:
+        value = ~value
+    
+    # Step 3: Break into 5-bit chunks
+    encoded = []
+    while value >= 0x20:  # While we have more than 5 bits
+        # Take the low 5 bits, add 0x20 (set 6th bit), add 63
+        encoded.append(chr((value & 0x1f) | 0x20) + 63)
+        value >>= 5
+    
+    # Final chunk (no 6th bit set)
+    encoded.append(chr(value + 63))
+    
+    return encoded
 
 
 def shortest_path(locations):
