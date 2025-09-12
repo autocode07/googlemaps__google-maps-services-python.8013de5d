@@ -155,13 +155,12 @@ def as_list(arg):
 
 def _is_list(arg):
     """Checks if arg is list-like. This excludes strings and dicts."""
-    if isinstance(arg, dict):
+    # Exclude strings and dicts explicitly
+    if isinstance(arg, (str, dict)):
         return False
-    if isinstance(arg, str): # Python 3-only, as str has __iter__
-        return False
-    return (not _has_method(arg, "strip")
-            and _has_method(arg, "__getitem__")
-            or _has_method(arg, "__iter__"))
+    
+    # Check if it has list-like behavior (indexable and has length)
+    return hasattr(arg, '__getitem__') and hasattr(arg, '__len__')
 
 
 def is_string(val):
@@ -203,7 +202,7 @@ def _has_method(arg, method):
 
     :rtype: bool
     """
-    return hasattr(arg, method) and callable(getattr(arg, method))
+    return hasattr(arg, method)
 
 
 def components(arg):

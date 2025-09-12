@@ -298,8 +298,7 @@ def places_photo(client, photo_reference, max_width=None, max_height=None):
 
 
 def places_autocomplete(client, input_text, offset=None, location=None,
-                        radius=None, language=None, type=None,
-                        components=None):
+    radius=None, language=None, type=None, components=None):
     """
     Returns Place predictions given a textual search string and optional
     geographic bounds.
@@ -336,9 +335,8 @@ def places_autocomplete(client, input_text, offset=None, location=None,
     :rtype: list of predictions
 
     """
-    return _autocomplete(client, "", input_text, offset=offset,
-                         location=location, radius=radius, language=language,
-                         type=type, components=components)
+    """TODO: Implement this function"""
+    pass
 
 
 def places_autocomplete_query(client, input_text, offset=None, location=None,
