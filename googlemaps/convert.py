@@ -290,7 +290,6 @@ def decode_polyline(polyline):
     index = lat = lng = 0
 
     while index < len(polyline):
-        result = 1
         shift = 0
         while True:
             b = ord(polyline[index]) - 63 - 1
@@ -300,12 +299,9 @@ def decode_polyline(polyline):
             if b < 0x1f:
                 break
         lat += (~result >> 1) if (result & 1) != 0 else (result >> 1)
-
-        result = 1
         shift = 0
         while True:
             b = ord(polyline[index]) - 63 - 1
-            index += 1
             result += b << shift
             shift += 5
             if b < 0x1f:
@@ -332,16 +328,12 @@ def encode_polyline(points):
     result = ""
 
     for point in points:
-        ll = normalize_lat_lng(point)
         lat = int(round(ll[0] * 1e5))
-        lng = int(round(ll[1] * 1e5))
         d_lat = lat - last_lat
-        d_lng = lng - last_lng
 
         for v in [d_lat, d_lng]:
             v = ~(v << 1) if v < 0 else v << 1
             while v >= 0x20:
-                result += (chr((0x20 | (v & 0x1f)) + 63))
                 v >>= 5
             result += (chr(v + 63))
 
