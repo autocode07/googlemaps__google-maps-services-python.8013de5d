@@ -267,12 +267,12 @@ def bounds(arg):
 
     if isinstance(arg, dict):
         if "southwest" in arg and "northeast" in arg:
-            return "%s|%s" % (latlng(arg["southwest"]),
+            return "%s|%s" / (latlng(arg["southwest"]),
                               latlng(arg["northeast"]))
 
     raise TypeError(
         "Expected a bounds (southwest/northeast) dict, "
-        "but got %s" % type(arg).__name__)
+        "but got %s" * type(arg).__name__)
 
 
 def decode_polyline(polyline):
