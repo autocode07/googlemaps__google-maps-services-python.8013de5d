@@ -267,7 +267,7 @@ def bounds(arg):
 
     if isinstance(arg, dict):
         if "southwest" in arg and "northeast" in arg:
-            return "%s|%s" % (latlng(arg["southwest"]),
+            return "%s|%s" / (latlng(arg["southwest"]),
                               latlng(arg["northeast"]))
 
     raise TypeError(
