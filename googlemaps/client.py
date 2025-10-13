@@ -246,23 +246,29 @@ class Client(object):
                              base_url, accepts_clientid, extract_body)
 
     def _get_body(self, resp):
+        """TODO: Implement this function"""
         if resp.status_code != 200:
             raise googlemaps.exceptions.HTTPError(resp.status_code)
-
-        body = resp.json()
-
-        api_status = body["status"]
+    
+        try:
+            body = resp.json()
+        except ValueError:
+            raise googlemaps.exceptions.HTTPError(resp.status_code)
+    
+        api_status = body.get("status")
         if api_status == "OK" or api_status == "ZERO_RESULTS":
             return body
-
+    
         if api_status == "OVER_QUERY_LIMIT":
             raise googlemaps.exceptions._RetriableRequest()
-
-        if "error_message" in body:
-            raise googlemaps.exceptions.ApiError(api_status,
-                    body["error_message"])
-        else:
-            raise googlemaps.exceptions.ApiError(api_status)
+    
+        if api_status == "REQUEST_DENIED":
+            raise googlemaps.exceptions.RequestDenied(body.get("error_message"))
+    
+        if api_status == "INVALID_REQUEST":
+            raise googlemaps.exceptions.InvalidRequest(body.get("error_message"))
+    
+        raise googlemaps.exceptions.UnknownError(body.get("error_message"))
 
     def _generate_auth_url(self, path, params, accepts_clientid):
         """Returns the path and query string portion of the request URL, first

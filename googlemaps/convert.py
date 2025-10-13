@@ -139,7 +139,10 @@ def join_list(sep, arg):
 
     :rtype: string
     """
-    return sep.join(as_list(arg))
+    if _is_list(arg):
+        return sep.join(str(item) for item in arg)
+    else:
+        return str(arg)
 
 
 def as_list(arg):
