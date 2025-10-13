@@ -328,27 +328,51 @@ def encode_polyline(points):
 
     :rtype: string
     """
-    last_lat = last_lng = 0
-    result = ""
-
+    if not points:
+        return ""
+    
+    encoded = []
+    prev_lat = 0
+    prev_lng = 0
+    
     for point in points:
-        ll = normalize_lat_lng(point)
-        lat = int(round(ll[0] * 1e5))
-        lng = int(round(ll[1] * 1e5))
-        d_lat = lat - last_lat
-        d_lng = lng - last_lng
-
-        for v in [d_lat, d_lng]:
-            v = ~(v << 1) if v < 0 else v << 1
-            while v >= 0x20:
-                result += (chr((0x20 | (v & 0x1f)) + 63))
-                v >>= 5
-            result += (chr(v + 63))
-
-        last_lat = lat
-        last_lng = lng
-
-    return result
+        # Handle both dict and tuple formats
+        if isinstance(point, dict):
+            lat = point['lat']
+            lng = point['lng']
+        else:
+            lat, lng = point
+        
+        # Convert to integers by multiplying by 1e5
+        lat_int = int(round(lat * 1e5))
+        lng_int = int(round(lng * 1e5))
+        
+        # Calculate deltas
+        delta_lat = lat_int - prev_lat
+        delta_lng = lng_int - prev_lng
+        
+        # Encode each delta
+        for delta in [delta_lat, delta_lng]:
+            # Left shift by 1 bit
+            shifted = delta << 1
+            
+            # If negative, invert all bits
+            if delta < 0:
+                shifted = ~shifted
+            
+            # Break into 5-bit chunks
+            while shifted >= 0x20:
+                # Take bottom 5 bits, set continuation bit, add 63
+                encoded.append(chr((shifted & 0x1f) | 0x20) + 63)
+                shifted >>= 5
+            
+            # Last chunk (no continuation bit)
+            encoded.append(chr(shifted + 63))
+        
+        prev_lat = lat_int
+        prev_lng = lng_int
+    
+    return ''.join(encoded)
 
 
 def shortest_path(locations):
