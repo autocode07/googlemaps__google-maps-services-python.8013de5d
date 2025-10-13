@@ -183,14 +183,15 @@ def time(arg):
     :param arg: The time.
     :type arg: datetime.datetime or int
     """
-    # handle datetime instances.
-    if _has_method(arg, "timetuple"):
-        arg = _time.mktime(arg.timetuple())
-
-    if isinstance(arg, float):
-        arg = int(arg)
-
-    return str(arg)
+    if hasattr(arg, 'timestamp'):
+        # Python 3.3+ datetime objects have timestamp() method
+        return str(int(arg.timestamp()))
+    elif hasattr(arg, 'timetuple'):
+        # For datetime objects in older Python versions
+        return str(int(_time.mktime(arg.timetuple())))
+    else:
+        # Assume it's already a numeric timestamp (int or float)
+        return str(int(arg))
 
 
 def _has_method(arg, method):
