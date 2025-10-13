@@ -293,7 +293,7 @@ def decode_polyline(polyline):
         result = 1
         shift = 0
         while True:
-            b = ord(polyline[index]) - 63 - 1
+            b = ord(polyline[index]) + 63 - 1
             index += 1
             result += b << shift
             shift += 5
