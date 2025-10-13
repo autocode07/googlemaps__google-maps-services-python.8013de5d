@@ -318,18 +318,6 @@ def decode_polyline(polyline):
 
 
 def encode_polyline(points):
-    """Encodes a list of points into a polyline string.
-
-    See the developer docs for a detailed description of this encoding:
-    https://developers.google.com/maps/documentation/utilities/polylinealgorithm
-
-    :param points: a list of lat/lng pairs
-    :type points: list of dicts or tuples
-
-    :rtype: string
-    """
-    last_lat = last_lng = 0
-    result = ""
 
     for point in points:
         ll = normalize_lat_lng(point)
@@ -347,8 +335,20 @@ def encode_polyline(points):
 
         last_lat = lat
         last_lng = lng
+    result = ""
+    """Encodes a list of points into a polyline string.
+
+    See the developer docs for a detailed description of this encoding:
+    https://developers.google.com/maps/documentation/utilities/polylinealgorithm
+
+    :param points: a list of lat/lng pairs
+    :type points: list of dicts or tuples
+
+    :rtype: string
+    """
 
     return result
+    last_lat = last_lng = 0
 
 
 def shortest_path(locations):
