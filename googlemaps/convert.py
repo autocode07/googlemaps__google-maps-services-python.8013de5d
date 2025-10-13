@@ -75,9 +75,9 @@ def latlng(arg):
     """
     if is_string(arg):
         return arg
-
-    normalized = normalize_lat_lng(arg)
-    return "%s,%s" % (format_float(normalized[0]), format_float(normalized[1]))
+    
+    lat, lng = normalize_lat_lng(arg)
+    return "%s,%s" % (format_float(lat), format_float(lng))
 
 
 def normalize_lat_lng(arg):
