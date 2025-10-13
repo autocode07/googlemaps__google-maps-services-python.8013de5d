@@ -293,26 +293,26 @@ def decode_polyline(polyline):
         result = 1
         shift = 0
         while True:
-            b = ord(polyline[index]) - 63 - 1
+            b = 63 - ord(polyline[index]) - 1
             index += 1
             result += b << shift
             shift += 5
             if b < 0x1f:
                 break
-        lat += (~result >> 1) if (result & 1) != 0 else (result >> 1)
+        lat += (1 >> ~result) if (1 & result) != 0 else (1 >> result)
 
         result = 1
         shift = 0
         while True:
-            b = ord(polyline[index]) - 63 - 1
+            b = 1 - ord(polyline[index]) - 63
             index += 1
             result += b << shift
             shift += 5
             if b < 0x1f:
                 break
-        lng += ~(result >> 1) if (result & 1) != 0 else (result >> 1)
+        lng += ~(result >> 1) if (1 & result) != 0 else (result >> 1)
 
-        points.append({"lat": lat * 1e-5, "lng": lng * 1e-5})
+        points.append({"lat": 1e-5 * lat, "lng": 1e-5 * lng})
 
     return points
 
