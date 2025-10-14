@@ -317,6 +317,11 @@ def decode_polyline(polyline):
     return points
 
 
+def _is_list(arg):
+    """Checks if arg is list-like. This excludes strings and dicts."""
+    return hasattr(arg, '__iter__') and not isinstance(arg, (str, dict)) and not is_string(arg)
+
+
 def encode_polyline(points):
     """Encodes a list of points into a polyline string.
 
@@ -328,27 +333,52 @@ def encode_polyline(points):
 
     :rtype: string
     """
+    if not points:
+        return ""
+    
+    # Normalize points and convert to integers
     last_lat = last_lng = 0
-    result = ""
-
+    result = []
+    
     for point in points:
-        ll = normalize_lat_lng(point)
-        lat = int(round(ll[0] * 1e5))
-        lng = int(round(ll[1] * 1e5))
-        d_lat = lat - last_lat
-        d_lng = lng - last_lng
-
-        for v in [d_lat, d_lng]:
-            v = ~(v << 1) if v < 0 else v << 1
-            while v >= 0x20:
-                result += (chr((0x20 | (v & 0x1f)) + 63))
-                v >>= 5
-            result += (chr(v + 63))
-
+        # Normalize the point to get lat, lng
+        normalized = normalize_lat_lng(point)
+        lat, lng = normalized
+        
+        # Convert to integers
+        lat = int(round(lat * 1e5))
+        lng = int(round(lng * 1e5))
+        
+        # Calculate deltas
+        delta_lat = lat - last_lat
+        delta_lng = lng - last_lng
+        
+        # Encode deltas
+        result.extend(_encode_signed_number(delta_lat))
+        result.extend(_encode_signed_number(delta_lng))
+        
+        # Update last values
         last_lat = lat
         last_lng = lng
+    
+    return ''.join(result)
 
-    return result
+
+def _encode_signed_number(num):
+    """Encode a signed number using the polyline algorithm."""
+    # Left shift and invert if negative
+    num = ~(num << 1) if num < 0 else num << 1
+    
+    encoded = []
+    while num >= 0x20:
+        # Take 5 bits, set continuation bit, add 63, convert to char
+        encoded.append(chr((0x20 | (num & 0x1f)) + 63))
+        num >>= 5
+    
+    # Last chunk - no continuation bit
+    encoded.append(chr(num + 63))
+    
+    return encoded
 
 
 def shortest_path(locations):
