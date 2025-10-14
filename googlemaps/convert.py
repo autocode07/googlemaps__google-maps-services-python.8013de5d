@@ -155,13 +155,19 @@ def as_list(arg):
 
 def _is_list(arg):
     """Checks if arg is list-like. This excludes strings and dicts."""
-    if isinstance(arg, dict):
+    if isinstance(arg, (str, dict)):
         return False
-    if isinstance(arg, str): # Python 3-only, as str has __iter__
-        return False
-    return (not _has_method(arg, "strip")
-            and _has_method(arg, "__getitem__")
-            or _has_method(arg, "__iter__"))
+    try:
+        # Check for basestring in Python 2
+        basestring
+        if isinstance(arg, basestring):
+            return False
+    except NameError:
+        # Python 3, str check above is sufficient
+        pass
+    
+    # Check if it's iterable and indexable (list-like)
+    return hasattr(arg, '__getitem__') and hasattr(arg, '__iter__')
 
 
 def is_string(val):
